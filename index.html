@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>UGPhone Key Bypass</title>
+  <style>
+    :root{--bg:#000;--btn-bg:#fff;--btn-text:#000;--muted:#bdbdbd}
+    html,body{height:100%;margin:0}
+    body{background:var(--bg);color:#fff;font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;padding:20px;display:flex;align-items:center;justify-content:center}
+    .card{max-width:480px;width:100%;text-align:center}
+    h1{font-size:18px;margin:0 0 14px;color:#fff}
+    p{margin:0 0 18px;color:var(--muted)}
+    button.primary{background:var(--btn-bg);color:var(--btn-text);border:0;padding:14px 22px;border-radius:10px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.35)}
+    button.primary[disabled]{opacity:0.6;cursor:not-allowed}
+    .result{margin-top:18px;text-align:left;background:#111;padding:12px;border-radius:8px;border:1px solid #222}
+    .row{display:flex;gap:8px;align-items:center}
+    input.key{flex:1;padding:10px;background:transparent;border:1px solid #333;color:#fff;border-radius:6px}
+    .meta{font-size:13px;color:var(--muted);margin-top:8px}
+    .copy-btn{padding:8px 12px;border-radius:6px;border:0;background:#222;color:#fff;cursor:pointer}
+    .small{font-size:13px}
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#222;color:#fff;padding:10px 14px;border-radius:8px;display:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Click the button to get key for ugphone mod</h1>
+
+    <button id="bypassBtn" class="primary">Bypass</button>
+
+    <div id="result" class="result" style="display:none">
+      <div class="row">
+        <input id="keyInput" class="key" readonly placeholder="Key will appear here">
+        <button id="copyBtn" class="copy-btn">Copy</button>
+      </div>
+      <div class="meta">
+        <div id="expires">Time remaining: —</div>
+        <div id="expiresAt" style="margin-top:6px;color:#9a9a9a;font-size:12px"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="toast" class="toast">Copied!</div>
+
+  <script>
+    const API_URL = 'https://key.phantangthaibinh.workers.dev/generate-key';
+    const btn = document.getElementById('bypassBtn');
+    const result = document.getElementById('result');
+    const keyInput = document.getElementById('keyInput');
+    const copyBtn = document.getElementById('copyBtn');
+    const expires = document.getElementById('expires');
+    const expiresAt = document.getElementById('expiresAt');
+    const toast = document.getElementById('toast');
+
+    function showToast(text='Copied!'){
+      toast.textContent = text;
+      toast.style.display = 'block';
+      setTimeout(()=>{ toast.style.display = 'none'; },1500);
+    }
+
+    async function fetchKey(){
+      try{
+        btn.disabled = true;
+        btn.textContent = 'Loading...';
+        const resp = await fetch(API_URL, { method: 'GET', cache: 'no-store' });
+        if(!resp.ok) throw new Error('Network response was not OK');
+        const data = await resp.json();
+        if(!data || !data.key){
+          throw new Error('No key returned from API');
+        }
+        keyInput.value = data.key;
+        expires.textContent = 'Time remaining: ' + (data.time_remaining || '—');
+        if(data.expires_at) {
+          try{
+            const d = new Date(data.expires_at);
+            expiresAt.textContent = 'Expires at: ' + d.toLocaleString();
+          }catch(e){ expiresAt.textContent = ''; }
+        } else expiresAt.textContent = '';
+        result.style.display = 'block';
+      }catch(err){
+        console.error(err);
+        alert('Failed to get key: ' + (err.message || err));
+      }finally{
+        btn.disabled = false;
+        btn.textContent = 'Bypass';
+      }
+    }
+
+    btn.addEventListener('click', fetchKey);
+
+    copyBtn.addEventListener('click', async ()=>{
+      const val = keyInput.value;
+      if(!val) return showToast('Nothing to copy');
+      try{
+        await navigator.clipboard.writeText(val);
+        showToast('Key copied to clipboard');
+      }catch(e){
+        keyInput.select();
+        document.execCommand('copy');
+        showToast('Copied (fallback)');
+      }
+    });
+    keyInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ copyBtn.click(); } });
+  </script>
+</body>
+</html>
